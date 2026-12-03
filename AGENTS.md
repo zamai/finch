@@ -38,6 +38,7 @@ repo, add a row. Only point at committed files: `.claude/` is gitignored.
 | `Sources/Finch/Recents.swift` | The last 10 routes with timings, in memory, for the menu bar |
 | `Sources/Finch/Trace.swift` | Per-route latency trace and error reports, written off the main thread to `~/.finch.log` and `os_log` (`make trace`) |
 | `Sources/Finch/Singleton.swift` | Chromium's process-singleton socket protocol: how a profile flag reaches a running Chrome without starting a second one. The biggest latency win; read `docs/latency.md` first |
+| `Sources/Finch/ProfileWindow.swift` | Focuses a tabbed window of the target Chrome profile before a profile link, so it does not open a new window when the Meet PWA was last used. Needs Accessibility permission; `docs/latency.md` § A profile link sometimes opens a new window |
 
 ## Verifying a change without opening windows
 

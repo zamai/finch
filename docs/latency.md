@@ -151,22 +151,27 @@ same symptom on Linux with the source comparison
 ([brave/brave-browser#59917](https://github.com/brave/brave-browser/issues/59917),
 open). The change is `addcbeb32bbe` (Jan 2026, crbug 431671320); `0dfe151ac945`
 (crbug 497494119) restored part of the old behaviour for Windows and ChromeOS
-only. No existing upstream report of this was found on 2026-10-26, and Finch
-keeps its current behaviour until Chrome fixes it; Chrome here was
-156.0.8078.48. Clicking a normal work window before the link avoids it.
+only. No existing upstream report of this was found on 2026-10-26. Still
+present in Chrome 158.0.8127.108 on 2026-12-03.
 
 There is no switch to change it: `startup_browser_creator_impl.cc` reads only
 `--new-window`, `--same-tab`, `--open-in-background` and a few unrelated ones.
 The Apple Event path cannot name a profile; it uses Chrome's last profile,
 which `windowDidBecomeMain` sets from any browser window, apps included.
 
-What a fix would need: make a tabbed window of the target profile Chrome's
-last active one before delivering. The profile can be read from the window's
-accessibility title (`… - Google Chrome - Alex (cast.ai)`; Chrome appends the
-profile name when there is more than one), but that needs Accessibility
-permission. With Finch's ad-hoc signature, macOS keys the permission to the
-binary's hash, so it is lost on every `make install`. That needs a stable
-local signing identity first.
+**Fixed in Finch, 2026-12-03** (`ProfileWindow.swift`): before a profile URL
+goes down the socket, Finch focuses the profile's frontmost tabbed window, so
+it becomes Chrome's last active one. The profile is read from the window's
+accessibility title (`… - Google Chrome - Alex (cast.ai)`, or `… - Alex` when
+the profile name is the account name), matched against the name in Chrome's
+`Local State`. It needs Accessibility permission, which stays granted now that
+Finch is signed with a Developer ID (an ad-hoc signature lost it on every
+install). Focusing measured ~38ms, almost all of it Chrome activating, which
+the route did afterwards anyway. It only runs while a Chrome web app shim
+(`com.google.Chrome.app.*`) is running, since otherwise the last window is
+already a tabbed one. The trace line says what happened as `[focus=…]`:
+`focused`, `untrusted`, `nowindow` (no tabbed window of that profile, so a new
+window is correct), `focustimeout`, `noname`.
 
 ## What is left, and whose cost it is
 

@@ -41,6 +41,9 @@ final class Engine {
     private let rules: [Rule]
     private let ctx: JSContext        // owns the rewrite functions
 
+    /// Every browser a link can reach.
+    var targets: [BrowserSpec] { [defaultBrowser] + rules.map(\.browser) }
+
     /// Throws on anything it does not understand, rather than skipping it: a
     /// rule that silently never matches sends links to the wrong profile, and
     /// a rejected reload keeps the previous engine running.

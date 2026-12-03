@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         reloadEngine()
+        ProfileWindow.requestAccessIfNeeded(engine?.targets ?? [])
         setupMenuBar()
         signal(SIGHUP) { _ in
             DispatchQueue.main.async { (NSApp.delegate as? AppDelegate)?.reloadEngine() }
@@ -185,6 +186,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let argv = [exe.path] + spec.args + [url.absoluteString]
         let socket = Singleton.socketPath(bundleId: spec.bundleId)
         spawnQueue.async {
+            // Otherwise a work link can land in a new window when the Meet
+            // PWA was the profile's last window. See ProfileWindow.swift.
+            let focus = ProfileWindow.focus(bundleId: spec.bundleId, args: spec.args)
+            trace.mark("focus")
+            if focus != "noapps" { trace.note = "focus=\(focus)" }
             if let socket {
                 switch Singleton.send(argv: argv, to: socket) {
                 case .ack:
@@ -281,6 +287,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func reloadEngine() {
         appURLs.removeAll(); executables.removeAll(); browserNames.removeAll()
+        spawnQueue.async { ProfileWindow.clearCache() }
         let keeping = engine == nil ? "links go to Safari until it loads" : "keeping the previous config"
         guard let loaded = loadConfig() else { Trace.shared.report("config not loaded; \(keeping)"); return }
         do {
